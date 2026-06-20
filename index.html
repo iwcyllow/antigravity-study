@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StudyMate - 대학생 전용 AI 기반 학업 관리 및 학습 일정 추천 시스템">
+  <title>StudyMate - 대학생 학습 플래너 & AI 스케줄러</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 사이드바 네비게이션 (Sidebar) -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M12 2L1 7.2v1.6l1.8.8v7.2L12 22l9.2-5.2v-7.2l1.8-.8V7.2L12 2zm7.4 13.8L12 19.8l-7.4-4v-6L12 13.4l7.4-3.6v6z"/>
+          </svg>
+        </div>
+        <span class="brand-name">StudyMate</span>
+      </div>
+
+      <div class="user-profile">
+        <div class="avatar">🎓</div>
+        <div class="user-info">
+          <span class="user-name">대학생 플래너</span>
+          <span class="user-role">StudyMate AI Coach</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-link active" data-tab="dashboard" id="navDashBtn">
+          <span class="nav-icon">📊</span>
+          <span>대시보드</span>
+        </button>
+        <button class="nav-link" data-tab="schedules" id="navSchedBtn">
+          <span class="nav-icon">📅</span>
+          <span>일정 관리</span>
+        </button>
+        <button class="nav-link" data-tab="assignments" id="navAssignBtn">
+          <span class="nav-icon">📝</span>
+          <span>과제 관리</span>
+        </button>
+        <button class="nav-link" data-tab="exams" id="navExamsBtn">
+          <span class="nav-icon">✍️</span>
+          <span>시험 관리</span>
+        </button>
+        <button class="nav-link" data-tab="ai-planner" id="navAiBtn">
+          <span class="nav-icon">🤖</span>
+          <span>AI 공부 계획</span>
+        </button>
+        <button class="nav-link" data-tab="calendar" id="navCalBtn">
+          <span class="nav-icon">🗓️</span>
+          <span>캘린더</span>
+        </button>
+        <button class="nav-link" data-tab="statistics" id="navStatsBtn">
+          <span class="nav-icon">📈</span>
+          <span>학습 통계</span>
+        </button>
+        <button class="nav-link" data-tab="ai-coach" id="navCoachBtn">
+          <span class="nav-icon">💬</span>
+          <span>AI 학습 코치</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-text text-danger" id="resetDataBtn">
+          <span>데이터 초기화</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 메인 컨텐츠 영역 (Main Content) -->
+    <main class="main-content">
+      <!-- 헤더 (Header) -->
+      <header class="content-header">
+        <div class="header-left">
+          <h1 class="page-title" id="pageTitle">대시보드</h1>
+          <p class="current-date" id="currentDateStr">로드 중...</p>
+        </div>
+        <div class="header-right">
+          <div class="badge-status-pills">
+            <span class="status-pill status-assignment"><strong id="pendingAssignCount">0</strong>개 남은 과제</span>
+            <span class="status-pill status-exam"><strong id="pendingExamCount">0</strong>개 예정된 시험</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. 대시보드 탭 (Dashboard Tab) -->
+      <section class="tab-content active" id="tab-dashboard">
+        <!-- 핵심 현황판 -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-icon icon-blue">🎯</div>
+            <div class="stat-details">
+              <h3 class="stat-value" id="dashTotalProgress">0%</h3>
+              <span class="stat-label">전체 학업 진행률</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon icon-orange">⏰</div>
+            <div class="stat-details">
+              <h3 class="stat-value" id="dashUrgentDdays">0</h3>
+              <span class="stat-label">임박한 일정 (D-3 이내)</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon icon-purple">✅</div>
+            <div class="stat-details">
+              <h3 class="stat-value" id="dashCompletedTasks">0/0</h3>
+              <span class="stat-label">완료한 과제 수</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon icon-cyan">⚡</div>
+            <div class="stat-details">
+              <h3 class="stat-value" id="dashAdherenceRate">0%</h3>
+              <span class="stat-label">계획 수행률</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- 좌측: 오늘의 AI 학습 계획 -->
+          <div class="dash-column flex-2">
+            <div class="section-card">
+              <div class="card-header">
+                <h2 class="card-title">🤖 오늘의 AI 추천 공부 스케줄</h2>
+                <button class="btn btn-secondary btn-sm" id="dashGoToPlanner">AI 플래너 열기</button>
+              </div>
+              <div class="card-body">
+                <div class="plan-generator-cta" id="dashboardPlanCta">
+                  <div class="planner-mascot">🤖</div>
+                  <h4>생성된 학습 계획이 없습니다</h4>
+                  <p>사용자님의 학업 일정을 분석하여 효율적인 오늘 하루의 공부 시간과 순서를 짜드립니다.</p>
+                  <button class="btn btn-primary" id="dashGeneratePlanBtn">AI 스케줄 계획 생성하기</button>
+                </div>
+                <div class="today-schedule-list hidden" id="dashboardScheduleList">
+                  <!-- JS에서 렌더링 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 일정/과제/시험 요약 -->
+          <div class="dash-column flex-1">
+            <!-- 임박 과제 리스트 -->
+            <div class="section-card">
+              <div class="card-header">
+                <h2 class="card-title">⚠️ 제출 임박 과제</h2>
+                <button class="btn btn-text btn-sm" id="dashGoToAssign">모두 보기</button>
+              </div>
+              <div class="card-body">
+                <div class="mini-list" id="dashAssignmentList">
+                  <p class="empty-state">남아있는 과제가 없습니다.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 예정 시험 리스트 -->
+            <div class="section-card mt-4">
+              <div class="card-header">
+                <h2 class="card-title">📖 다가오는 시험</h2>
+                <button class="btn btn-text btn-sm" id="dashGoToExams">모두 보기</button>
+              </div>
+              <div class="card-body">
+                <div class="mini-list" id="dashExamList">
+                  <p class="empty-state">등록된 시험 일정이 없습니다.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 일정 관리 탭 (Schedules Tab) -->
+      <section class="tab-content" id="tab-schedules">
+        <div class="view-split-layout">
+          <!-- 좌측: 입력 폼 -->
+          <div class="form-container-panel">
+            <div class="section-card">
+              <div class="card-header">
+                <h2 class="card-title">새 학업 일정 등록</h2>
+              </div>
+              <div class="card-body">
+                <form id="addScheduleForm">
+                  <div class="form-group">
+                    <label for="schedTitle">일정명</label>
+                    <input type="text" id="schedTitle" placeholder="예: 팀 프로젝트 회의, 강의 수강" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="schedType">일정 유형</label>
+                    <select id="schedType">
+                      <option value="class">수업/강의</option>
+                      <option value="study">스터디/자습</option>
+                      <option value="project">조별 과제/발표</option>
+                      <option value="extracurricular">기타 학업 일정</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="schedStart">시작 일시</label>
+                      <input type="datetime-local" id="schedStart" required>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="schedEnd">마감 일시</label>
+                      <input type="datetime-local" id="schedEnd" required>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="schedPriority">중요도 (1~5)</label>
+                      <input type="number" id="schedPriority" min="1" max="5" value="3" required>
+                    </div>
+                    <div class="form-group flex-1">
+                      <label for="schedEstimatedHours">예상 소요 시간 (시간)</label>
+                      <input type="number" id="schedEstimatedHours" min="1" max="50" value="2" required>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block">일정 추가</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 목록 표시 -->
+          <div class="list-display-panel">
+            <div class="filter-bar">
+              <div class="filter-group">
+                <h3 class="card-title">학업 일정 리스트</h3>
+              </div>
+            </div>
+            <div class="card-grid-list" id="scheduleGrid">
+              <!-- JS에서 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 과제 관리 탭 (Assignments Tab) -->
+      <section class="tab-content" id="tab-assignments">
+        <div class="view-split-layout">
+          <!-- 좌측: 등록 폼 -->
+          <div class="form-container-panel">
+            <div class="section-card">
+              <div class="card-header">
+                <h2 class="card-title">새 과제 등록</h2>
+              </div>
+              <div class="card-body">
+                <form id="addAssignmentForm">
+                  <div class="form-group">
+                    <label for="assignSubject">과목명</label>
+                    <input type="text" id="assignSubject" placeholder="예: 컴퓨터 프로그래밍" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="assignTitle">과제명</label>
+                    <input type="text" id="assignTitle" placeholder="예: 3장 연습문제 풀이 제출" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="assignDeadline">제출 마감일</label>
+                    <input type="datetime-local" id="assignDeadline" required>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="assignPriority">중요도 (1~5)</label>
+                      <input type="number" id="assignPriority" min="1" max="5" value="3" required>
+                    </div>
+                    <div class="form-group flex-1">
+                      <label for="assignEstimatedHours">예상 공부 시간 (시간)</label>
+                      <input type="number" id="assignEstimatedHours" min="1" max="50" value="4" required>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block">과제 추가</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 과제 목록 -->
+          <div class="list-display-panel">
+            <div class="filter-bar">
+              <div class="filter-group">
+                <button class="filter-chip active" data-filter="all" id="assignFilterAll">전체</button>
+                <button class="filter-chip" data-filter="pending" id="assignFilterPending">미완료</button>
+                <button class="filter-chip" data-filter="completed" id="assignFilterCompleted">완료</button>
+              </div>
+            </div>
+            <div class="card-grid-list" id="assignmentGrid">
+              <!-- JS에서 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 시험 관리 탭 (Exams Tab) -->
+      <section class="tab-content" id="tab-exams">
+        <div class="view-split-layout">
+          <!-- 좌측: 등록 폼 -->
+          <div class="form-container-panel">
+            <div class="section-card">
+              <div class="card-header">
+                <h2 class="card-title">시험 일정 등록</h2>
+              </div>
+              <div class="card-body">
+                <form id="addExamForm">
+                  <div class="form-group">
+                    <label for="examSubject">과목명</label>
+                    <input type="text" id="examSubject" placeholder="예: 경제학원론" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="examDate">시험 일시</label>
+                    <input type="datetime-local" id="examDate" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="examRange">시험 범위 / 비고</label>
+                    <textarea id="examRange" rows="3" placeholder="예: 1장 ~ 5장 주관식 핵심 개념 정리" required></textarea>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="examPriority">중요도 (1~5)</label>
+                      <input type="number" id="examPriority" min="1" max="5" value="4" required>
+                    </div>
+                    <div class="form-group flex-1">
+                      <label for="examEstimatedHours">예상 필요 대비 시간 (시간)</label>
+                      <input type="number" id="examEstimatedHours" min="1" max="100" value="8" required>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block">시험 등록</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 목록 -->
+          <div class="list-display-panel">
+            <div class="filter-bar">
+              <h3 class="card-title">등록된 시험 리스트</h3>
+            </div>
+            <div class="card-grid-list" id="examGrid">
+              <!-- JS에서 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. AI 공부 계획 생성 탭 (AI Study Planner Tab) -->
+      <section class="tab-content" id="tab-ai-planner">
+        <div class="ai-planner-container">
+          <div class="section-card">
+            <div class="card-header">
+              <div class="ai-title-wrap">
+                <span class="ai-sparkle">🤖</span>
+                <h2 class="card-title">AI 기반 스마트 학습 스케줄 생성기</h2>
+              </div>
+              <div class="ai-controls-header">
+                <label for="maxStudyHours">하루 최대 공부 한도:</label>
+                <select id="maxStudyHours" class="select-sm">
+                  <option value="2">2시간</option>
+                  <option value="4" selected>4시간 (권장)</option>
+                  <option value="6">6시간</option>
+                  <option value="8">8시간</option>
+                </select>
+              </div>
+            </div>
+            
+            <!-- 최초 실행 버튼 -->
+            <div class="card-body text-center" id="aiInitialPanel">
+              <p class="ai-desc">등록하신 학업 일정, 과제 기한, 시험 날짜, 그리고 예상 필요 공부 시간과 중요도를 종합 분석하여 다가오는 7일간의 학습 계획표를 자동 생성합니다. 우선순위 추천을 통해 어떤 과목부터 끝내야 하는지도 알려드립니다.</p>
+              <button class="btn btn-primary btn-lg" id="generatePlanBtn">⚡ AI 공부 계획표 생성하기</button>
+            </div>
+
+            <!-- 로딩 화면 -->
+            <div class="card-body text-center hidden" id="aiLoadingPanel">
+              <div class="ai-loader">
+                <div class="pulse-ring"></div>
+                <div class="brain-icon">🧠</div>
+              </div>
+              <h3 class="mt-4">AI가 최적의 공부 시간표를 조율하고 있습니다...</h3>
+              <p class="text-muted" id="aiLoadingStatus">과제 우선순위 점수 계산 중...</p>
+            </div>
+
+            <!-- 결과 화면 -->
+            <div class="card-body hidden" id="aiResultsPanel">
+              <!-- 우선순위 추천 안내 카드 -->
+              <div class="ai-priority-card">
+                <h4>🎯 AI 추천 공부 우선순위 (학습 권장 순서)</h4>
+                <ol class="priority-sequence-list" id="aiPrioritySequenceList">
+                  <!-- JS에서 렌더링 -->
+                </ol>
+              </div>
+
+              <!-- 일주일 타임라인 -->
+              <h3 class="subsection-title mt-4">📅 추천 7일 학습 타임라인</h3>
+              <div class="days-accordion" id="aiDaysContainer">
+                <!-- JS에서 렌더링 -->
+              </div>
+
+              <div class="text-center mt-4">
+                <button class="btn btn-secondary" id="regeneratePlanBtn">공부 계획표 재설정</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 캘린더 탭 (Calendar Tab) -->
+      <section class="tab-content" id="tab-calendar">
+        <div class="calendar-layout-grid">
+          <!-- 달력 그리드 -->
+          <div class="calendar-card-container">
+            <div class="section-card">
+              <div class="calendar-header-controls">
+                <button class="btn btn-icon-round" id="prevMonthBtn">◀</button>
+                <h2 class="calendar-month-year" id="calendarMonthYearText">2026년 6월</h2>
+                <button class="btn btn-icon-round" id="nextMonthBtn">▶</button>
+              </div>
+              <div class="calendar-grid-header">
+                <span class="sun">일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span class="sat">토</span>
+              </div>
+              <div class="calendar-days-grid" id="calendarDaysGrid">
+                <!-- JS에서 채워짐 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 선택된 일자 정보 패널 -->
+          <div class="calendar-side-panel">
+            <div class="section-card">
+              <div class="card-header">
+                <h3 class="card-title" id="selectedDateTitle">날짜 선택</h3>
+              </div>
+              <div class="card-body">
+                <div class="selected-day-events" id="selectedDayEventsList">
+                  <p class="empty-state">달력의 날짜를 클릭하시면 과제, 시험, 개인 학업 계획 등의 리스트가 노출됩니다.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. 학습 통계 탭 (Statistics Tab) -->
+      <section class="tab-content" id="tab-statistics">
+        <div class="stats-grid-container">
+          <!-- 통계 요약 카드 행 -->
+          <div class="stats-cards-row">
+            <div class="mini-stat-card">
+              <span class="m-label">과제 완료율</span>
+              <h2 id="statsAssignRate">0%</h2>
+            </div>
+            <div class="mini-stat-card">
+              <span class="m-label">학습 계획 수행률</span>
+              <h2 id="statsPlanRate">0%</h2>
+            </div>
+            <div class="mini-stat-card">
+              <span class="m-label">전체 종합 진행률</span>
+              <h2 id="statsOverallRate">0%</h2>
+            </div>
+          </div>
+
+          <!-- 차트 영역 그리드 -->
+          <div class="charts-layout-grid">
+            <!-- 1. 과제 완료 현황 (원형/도넛 그래프) -->
+            <div class="section-card">
+              <div class="card-header">
+                <h3 class="card-title">📊 전체 학업 진행률 (원형 도넛 그래프)</h3>
+              </div>
+              <div class="card-body chart-flex">
+                <div class="chart-container-donut" id="donutChartContainer">
+                  <!-- SVG Pie/Donut Chart -->
+                </div>
+                <div class="chart-legend" id="donutLegend">
+                  <!-- Legend items -->
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 과목별 공부 시간 분석 (막대 그래프) -->
+            <div class="section-card">
+              <div class="card-header">
+                <h3 class="card-title">📊 과목별 공부 필요 시간 (막대 그래프)</h3>
+              </div>
+              <div class="card-body chart-flex-column">
+                <div class="chart-container-bar" id="barChartContainer">
+                  <!-- SVG Bar Chart -->
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 일자별 계획 공부 시간 추이 (선 그래프) -->
+            <div class="section-card" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <h3 class="card-title">📈 7일간 공부 시간 계획 추이 (선 그래프)</h3>
+              </div>
+              <div class="card-body chart-flex-column">
+                <div class="chart-container-line" id="lineChartContainer">
+                  <!-- SVG Line Chart -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. AI 학습 코치 탭 (AI Coach Tab) -->
+      <section class="tab-content" id="tab-ai-coach">
+        <div class="ai-coach-layout">
+          <div class="section-card flex-grow-chat">
+            <div class="card-header">
+              <div class="ai-title-wrap">
+                <span class="ai-sparkle">💬</span>
+                <h2 class="card-title">StudyMate AI 학습 코치</h2>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="clearChatBtn">대화 초기화</button>
+            </div>
+            
+            <div class="chat-messages-container" id="chatMessagesBox">
+              <!-- 챗봇 대화 기록 -->
+              <div class="chat-bubble coach">
+                안녕하세요! StudyMate 학업 코치입니다. 현재 시험 일정이나 과제 공부 시간 배분으로 고민이 있으신가요? 
+                상황을 입력해 주시면 전용 전략을 수립해 드리겠습니다.<br>
+                <div class="example-box-tips">
+                  <strong>질문 예시:</strong><br>
+                  - "중국어 시험이 일주일 남았고 과제 2개가 있습니다."<br>
+                  - "과제 마감이 3일 남았는데 공부가 너무 하기 싫어요. 집중 방법 추천해 줘."<br>
+                  - "시험 공부를 위한 효과적인 뽀모도로 시간 배분법을 알려줘."
+                </div>
+              </div>
+            </div>
+
+            <!-- 입력 도구 -->
+            <div class="chat-input-bar">
+              <input type="text" id="chatInputText" placeholder="질문을 입력하세요... (예: 중국어 시험이 일주일 남았고 과제 2개가 있습니다.)" />
+              <button class="btn btn-primary" id="chatSendBtn">전송</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 공유 아이템 수정 모달 (Edit Item Modal) -->
+  <div class="modal-overlay hidden" id="editItemModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">항목 수정</h3>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="editFormElement">
+          <!-- 동적 필드가 JS에 의해 삽입됨 -->
+          <div id="dynamicFormFields"></div>
+          <div class="modal-footer mt-4">
+            <button type="button" class="btn btn-secondary" id="modalCancelBtn">취소</button>
+            <button type="submit" class="btn btn-primary" id="modalSaveBtn">수정 완료</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모바일 하단 네비게이션 바 -->
+  <nav class="mobile-nav">
+    <button class="mobile-nav-link active" data-tab="dashboard">
+      <span class="m-icon">📊</span>
+      <span>대시보드</span>
+    </button>
+    <button class="mobile-nav-link" data-tab="schedules">
+      <span class="m-icon">📅</span>
+      <span>일정</span>
+    </button>
+    <button class="mobile-nav-link" data-tab="assignments">
+      <span class="m-icon">📝</span>
+      <span>과제</span>
+    </button>
+    <button class="mobile-nav-link" data-tab="ai-planner">
+      <span class="m-icon">🤖</span>
+      <span>AI계획</span>
+    </button>
+    <button class="mobile-nav-link" data-tab="ai-coach">
+      <span class="m-icon">💬</span>
+      <span>코치</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

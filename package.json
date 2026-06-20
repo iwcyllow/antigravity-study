@@ -1,0 +1,20 @@
+{
+  "name": "studymate",
+  "version": "1.0.0",
+  "description": "StudyMate - AI-driven Academic Planner for University Students",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [
+    "academic",
+    "planner",
+    "electron",
+    "university"
+  ],
+  "author": "Antigravity AI",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^28.2.0"
+  }
+}
